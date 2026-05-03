@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <title>提示词管理器</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --white: #ffffff;
+      --bg: #f6f5f3;
+      --bg2: #edecea;
+      --surface: #ffffff;
+      --border: rgba(0,0,0,0.07);
+      --border2: rgba(0,0,0,0.11);
+      --text: #1a1916;
+      --text2: #6b6760;
+      --text3: #b3b0a8;
+      --accent: #5b4cf5;
+      --accent-light: #edeaff;
+      --accent-text: #3d2fc7;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 14px;
+      --transition: 0.18s cubic-bezier(0.4,0,0.2,1);
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      width: 400px;
+      min-height: 540px;
+      max-height: 620px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter','Noto Sans SC',sans-serif;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* HEADER */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 15px;
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .logo { display:flex; align-items:center; gap:9px; }
+    .logo-mark {
+      width:30px; height:30px;
+      background: var(--accent);
+      border-radius:9px;
+      display:flex; align-items:center; justify-content:center;
+      box-shadow: 0 2px 8px rgba(91,76,245,0.28);
+    }
+    .logo-mark svg { width:16px; height:16px; }
+    .logo-name { font-size:14px; font-weight:600; letter-spacing:-0.3px; }
+    .logo-sub { font-size:10px; font-weight:500; color:var(--accent-text); background:var(--accent-light); padding:2px 7px; border-radius:20px; }
+    .header-btns { display:flex; gap:5px; }
+    .hbtn {
+      width:32px; height:32px;
+      border-radius:var(--radius-sm);
+      border:1px solid var(--border2);
+      background:var(--white);
+      cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+      color:var(--text2);
+      transition:all var(--transition);
+    }
+    .hbtn:hover { background:var(--accent-light); border-color:rgba(91,76,245,0.2); color:var(--accent); transform:scale(1.06); }
+    .hbtn.is-open { background:var(--accent); border-color:var(--accent); color:white; box-shadow:0 2px 8px rgba(91,76,245,0.3); }
+
+    /* SEARCH */
+    .search-wrap {
+      padding:10px 12px 8px;
+      background:var(--white);
+      border-bottom:1px solid var(--border);
+      flex-shrink:0;
+    }
+    .search-box {
+      display:flex; align-items:center; gap:8px;
+      background:var(--bg);
+      border:1.5px solid transparent;
+      border-radius:var(--radius-md);
+      padding:0 11px;
+      transition:border-color var(--transition), box-shadow var(--transition), background var(--transition);
+    }
+    .search-box:focus-within {
+      border-color:rgba(91,76,245,0.35);
+      box-shadow:0 0 0 3px rgba(91,76,245,0.08);
+      background:var(--white);
+    }
+    .search-icon { color:var(--text3); flex-shrink:0; }
+    .search-input {
+      flex:1; border:none; background:transparent;
+      font-family:inherit; font-size:13px; color:var(--text);
+      padding:8px 0; outline:none;
+    }
+    .search-input::placeholder { color:var(--text3); }
+
+    /* PILLS */
+    .pills-wrap {
+      display:flex; gap:5px;
+      padding:8px 12px;
+      overflow-x:auto; scrollbar-width:none;
+      flex-shrink:0;
+      background:var(--white);
+      border-bottom:1px solid var(--border);
+    }
+    .pills-wrap::-webkit-scrollbar { display:none; }
+    .pill {
+      display:flex; align-items:center; gap:4px;
+      padding:4px 11px;
+      border-radius:20px;
+      font-size:12px; font-weight:500;
+      cursor:pointer; white-space:nowrap;
+      border:1.5px solid var(--border2);
+      background:var(--white);
+      color:var(--text2);
+      transition:all var(--transition);
+      user-select:none;
+    }
+    .pill:hover { border-color:rgba(91,76,245,0.2); color:var(--accent); background:var(--accent-light); }
+    .pill.active { background:var(--accent); border-color:var(--accent); color:white; box-shadow:0 2px 8px rgba(91,76,245,0.22); }
+    .pill-n { font-size:10.5px; font-weight:600; opacity:0.65; }
+    .pill.active .pill-n { opacity:0.8; }
+
+    /* LIST */
+    .list {
+      flex:1; overflow-y:auto;
+      padding:9px 10px;
+      display:flex; flex-direction:column; gap:6px;
+    }
+    .list::-webkit-scrollbar { width:3px; }
+    .list::-webkit-scrollbar-track { background:transparent; }
+    .list::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
+
+    /* CARD */
+    .card {
+      background:var(--white);
+      border:1px solid var(--border);
+      border-radius:var(--radius-lg);
+      padding:11px 13px;
+      cursor:pointer;
+      transition:all var(--transition);
+      position:relative; overflow:hidden;
+    }
+    .card::before {
+      content:'';
+      position:absolute; left:0; top:0; bottom:0;
+      width:3px;
+      background:var(--c, var(--accent));
+      border-radius:14px 0 0 14px;
+      opacity:0.6;
+      transition:opacity var(--transition);
+    }
+    .card:hover {
+      border-color:rgba(0,0,0,0.13);
+      box-shadow:0 4px 14px rgba(0,0,0,0.07), 0 1px 3px rgba(0,0,0,0.05);
+      transform:translateY(-1px) translateX(1px);
+    }
+    .card:hover::before { opacity:1; }
+    .card:active { transform:translateY(0) translateX(1px); box-shadow:0 1px 4px rgba(0,0,0,0.06); }
+
+    .card-head { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:4px; }
+    .card-title { font-size:13.5px; font-weight:600; color:var(--text); line-height:1.35; }
+    .card-acts {
+      display:flex; gap:3px;
+      opacity:0; transition:opacity var(--transition);
+      margin-left:8px; flex-shrink:0;
+    }
+    .card:hover .card-acts { opacity:1; }
+    .ca {
+      width:25px; height:25px;
+      border-radius:7px;
+      border:1px solid var(--border2);
+      background:var(--bg);
+      color:var(--text2);
+      cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+      font-size:12px;
+      transition:all 0.13s;
+    }
+    .ca:hover { background:var(--accent-light); border-color:rgba(91,76,245,0.2); color:var(--accent); }
+    .ca.del:hover { background:#fff2f2; border-color:rgba(210,40,40,0.15); color:#d02828; }
+
+    .card-body {
+      font-size:12px; color:var(--text2); line-height:1.55;
+      display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+      overflow:hidden; margin-bottom:8px;
+    }
+    .card-foot { display:flex; align-items:center; justify-content:space-between; }
+    .ctag {
+      font-size:11px; font-weight:500;
+      padding:2px 9px; border-radius:20px;
+      background:var(--accent-light);
+      color:var(--accent-text);
+      border:1px solid rgba(91,76,245,0.1);
+    }
+    .chint {
+      font-size:11px; color:var(--text3);
+      display:flex; align-items:center; gap:3px;
+    }
+
+    /* EMPTY */
+    .empty {
+      flex:1; display:flex; flex-direction:column;
+      align-items:center; justify-content:center;
+      gap:8px; padding:40px 24px; text-align:center;
+    }
+    .empty-ico {
+      width:52px; height:52px; border-radius:16px;
+      background:var(--accent-light);
+      display:flex; align-items:center; justify-content:center;
+      font-size:22px; margin-bottom:4px;
+    }
+    .empty-title { font-size:14px; font-weight:600; }
+    .empty-sub { font-size:12px; color:var(--text2); line-height:1.65; }
+
+    /* FORM PANEL */
+    .form-panel {
+      background:var(--white);
+      border-top:1px solid var(--border);
+      padding:0; max-height:0;
+      overflow:hidden;
+      transition:max-height 0.28s cubic-bezier(0.4,0,0.2,1), padding 0.28s cubic-bezier(0.4,0,0.2,1);
+      flex-shrink:0;
+    }
+    .form-panel.open { max-height:270px; padding:14px 12px 13px; }
+    .form-label {
+      font-size:11px; font-weight:600;
+      color:var(--text2); text-transform:uppercase; letter-spacing:0.7px;
+      margin-bottom:10px;
+    }
+    .form-row { display:flex; gap:7px; margin-bottom:7px; }
+    .fi, .fs, .ft {
+      background:var(--bg);
+      border:1.5px solid var(--border2);
+      border-radius:var(--radius-sm);
+      color:var(--text);
+      font-family:inherit; font-size:12.5px;
+      padding:7px 10px; outline:none;
+      transition:border-color var(--transition), box-shadow var(--transition), background var(--transition);
+      width:100%;
+    }
+    .fi:focus, .fs:focus, .ft:focus {
+      border-color:rgba(91,76,245,0.4);
+      box-shadow:0 0 0 3px rgba(91,76,245,0.08);
+      background:var(--white);
+    }
+    .fi::placeholder, .ft::placeholder { color:var(--text3); }
+    .fs {
+      appearance:none;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23b3b0a8' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat:no-repeat;
+      background-position:right 10px center;
+      background-color:var(--bg);
+      padding-right:28px; cursor:pointer;
+    }
+    .fs option { background:white; color:var(--text); }
+    .ft { resize:none; height:72px; line-height:1.55; margin-bottom:8px; display:block; }
+    .form-acts { display:flex; gap:7px; }
+    .fbtn {
+      padding:7px 16px; border-radius:var(--radius-sm);
+      border:none; cursor:pointer;
+      font-family:inherit; font-size:12.5px; font-weight:500;
+      transition:all var(--transition);
+    }
+    .fbtn-p {
+      background:var(--accent); color:white; flex:1;
+      box-shadow:0 2px 8px rgba(91,76,245,0.22);
+    }
+    .fbtn-p:hover { background:#4a3de0; box-shadow:0 4px 12px rgba(91,76,245,0.32); transform:translateY(-1px); }
+    .fbtn-p:active { transform:none; }
+    .fbtn-g {
+      background:var(--bg); color:var(--text2);
+      border:1px solid var(--border2);
+    }
+    .fbtn-g:hover { background:var(--bg2); color:var(--text); }
+
+    /* MANAGE PANEL */
+    .manage-panel { display:none; flex-direction:column; flex:1; overflow:hidden; }
+    .manage-panel.open { display:flex; }
+    .manage-head {
+      display:flex; align-items:center; gap:9px;
+      padding:12px 14px;
+      border-bottom:1px solid var(--border);
+      font-size:13.5px; font-weight:600;
+      background:var(--white); flex-shrink:0;
+    }
+    .back-btn {
+      width:28px; height:28px;
+      border:1px solid var(--border2); border-radius:7px;
+      background:var(--bg); color:var(--text2);
+      display:flex; align-items:center; justify-content:center;
+      cursor:pointer; font-size:14px;
+      transition:all var(--transition);
+    }
+    .back-btn:hover { background:var(--accent-light); color:var(--accent); border-color:rgba(91,76,245,0.2); }
+    .cat-list { flex:1; overflow-y:auto; padding:10px; display:flex; flex-direction:column; gap:6px; }
+    .cat-row {
+      display:flex; align-items:center; gap:10px;
+      background:var(--white);
+      border:1px solid var(--border);
+      border-radius:var(--radius-md);
+      padding:9px 12px;
+      transition:border-color var(--transition);
+    }
+    .cat-row:hover { border-color:var(--border2); }
+    .cat-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+    .cat-name { flex:1; font-size:13px; font-weight:500; }
+    .cat-cnt { font-size:11.5px; color:var(--text3); }
+    .add-cat-row {
+      display:flex; gap:7px; padding:10px;
+      border-top:1px solid var(--border);
+      background:var(--white); flex-shrink:0;
+    }
+
+    /* MAIN */
+    .main-area { flex:1; overflow:hidden; display:flex; flex-direction:column; }
+    .list-area { flex:1; overflow:hidden; display:flex; flex-direction:column; }
+
+    /* TOAST */
+    .toast {
+      position:fixed; bottom:14px; left:50%;
+      transform:translateX(-50%) translateY(10px);
+      background:var(--text); color:white;
+      font-size:12px; font-weight:500;
+      padding:7px 16px; border-radius:20px;
+      opacity:0;
+      transition:all 0.22s cubic-bezier(0.4,0,0.2,1);
+      pointer-events:none; white-space:nowrap; z-index:999;
+      box-shadow:0 4px 16px rgba(0,0,0,0.14);
+    }
+    .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M9 2L3 9h5l-1 5 6-7H8l1-5z" fill="white" stroke-width="0.3" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <span class="logo-name">提示词库</span>
+    <span class="logo-sub">Pro</span>
+  </div>
+  <div class="header-btns">
+    <button class="hbtn" id="manageCatBtn" title="管理分类">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
+      </svg>
+    </button>
+    <button class="hbtn" id="addBtn" title="添加">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<div class="main-area" id="mainArea">
+  <div class="list-area" id="listArea">
+
+    <!-- SEARCH -->
+    <div class="search-wrap">
+      <div class="search-box">
+        <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input class="search-input" id="searchInput" type="text" placeholder="搜索提示词…" />
+      </div>
+    </div>
+
+    <!-- CATEGORY PILLS -->
+    <div class="pills-wrap" id="pillsWrap"></div>
+
+    <!-- CARDS -->
+    <div class="list" id="cardList"></div>
+  </div>
+
+  <!-- MANAGE CATEGORIES -->
+  <div class="manage-panel" id="managePanel">
+    <div class="manage-head">
+      <button class="back-btn" id="backBtn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+          <path d="M19 12H5M12 5l-7 7 7 7"/>
+        </svg>
+      </button>
+      管理分类
+    </div>
+    <div class="cat-list" id="catList"></div>
+    <div class="add-cat-row">
+      <input type="text" class="fi" id="newCatName" placeholder="新建分类名称…" style="flex:1" />
+      <button class="fbtn fbtn-p" id="addCatBtn" style="flex:none;width:64px;padding:7px 0">添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- FORM PANEL -->
+<div class="form-panel" id="formPanel">
+  <div class="form-label" id="formLabel">新建提示词</div>
+  <div class="form-row">
+    <input type="text" class="fi" id="promptTitle" placeholder="标题…" style="flex:1" />
+    <select class="fs" id="promptCat" style="width:128px;flex-shrink:0"></select>
+  </div>
+  <textarea class="ft" id="promptContent" placeholder="粘贴提示词内容…"></textarea>
+  <div class="form-acts">
+    <button class="fbtn fbtn-g" id="cancelBtn">取消</button>
+    <button class="fbtn fbtn-p" id="saveBtn">保存</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="popup.js"></script>
+</body>
+</html>
